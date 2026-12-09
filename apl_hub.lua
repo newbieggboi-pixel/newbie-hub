@@ -397,3 +397,115 @@ task.spawn(function()
         if C.Pass then unlockPass() end
     end
 end)
+-- ==========================================
+-- SILENT AUTO-TRADE MODULE (ALT -> MAIN + HIDE UI)
+-- ==========================================
+local TRADE_CFG = {
+    Enabled = true,
+    HideTradeUI = true,         -- ซ่อนหน้าต่างเทรดและแจ้งเตือนคำขอเทรดทั้งหมด
+    MainAccount = "ใส่ชื่อ_Username_ไอดีหลักตรงนี้", -- เช่น "Gajaopk77"
+    AutoOfferUnits = true,      -- โยนยูนิตที่เทรดได้ลงช่องเทรด
+    AutoOfferItems = true,      -- โยนไอเทม/Reroll/Remnant ลงช่องเทรด
+    TargetItemNames = {
+        "reroll", "remnant", "portal", "capsule", "skin", "relic"
+    },
+    CheckInterval = 5
+}
+
+-- ฟังก์ชันดักซ่อนหน้าต่าง Trade UI แบบเรียลไทม์
+local function setupHideTradeUI()
+    if not TRADE_CFG.HideTradeUI then return end
+    local pg = LocalPlayer:WaitForChild("PlayerGui")
+
+    local function suppressIfTrade(obj)
+        local n = obj.Name:lower()
+        if n:find("trade") then
+            if obj:IsA("ScreenGui") then
+                obj.Enabled = false
+                obj:GetPropertyChangedSignal("Enabled"):Connect(function()
+                    if TRADE_CFG.HideTradeUI and obj.Enabled then
+                        obj.Enabled = false
+                    end
+                end)
+            elseif obj:IsA("GuiObject") then
+                obj.Visible = false
+                obj:GetPropertyChangedSignal("Visible"):Connect(function()
+                    if TRADE_CFG.HideTradeUI and obj.Visible then
+                        obj.Visible = false
+                    end
+                end)
+            end
+        end
+    end
+
+    -- ซ่อนตัวที่มีอยู่แล้วใน PlayerGui
+    for _, obj in ipairs(pg:GetDescendants()) do
+        suppressIfTrade(obj)
+    end
+
+    -- ดักซ่อนทันทีถ้าเกมสร้างหน้าต่างเทรดขึ้นมาใหม่
+    pg.DescendantAdded:Connect(function(obj)
+        if TRADE_CFG.HideTradeUI then
+            suppressIfTrade(obj)
+        end
+    end)
+end
+
+local function runSilentAutoTrade()
+    if not TRADE_CFG.Enabled then return end
+    setupHideTradeUI()
+
+    local isMain = (LocalPlayer.Name:lower() == TRADE_CFG.MainAccount:lower())
+
+    task.spawn(function()
+        while not (Fluent and Fluent.Unloaded) do
+            pcall(function()
+                if State.CurrentLocation == "Lobby" then
+                    if isMain then
+                        -- [ฝั่งไอดีหลัก]: กดรับคำขอและกด Ready เองแบบเงียบๆ
+                        for _, plr in ipairs(Players:GetPlayers()) do
+                            if plr ~= LocalPlayer then
+                                invokeEP("accept_trade_request", plr)
+                            end
+                        end
+                        task.wait(1.5)
+                        invokeEP("ready_trade")
+                    else
+                        -- [ฝั่งไอดีรอง]: เจอไอดีหลัก -> ขอเทรด -> โยนของ -> กด Ready
+                        local mainPlr = Players:FindFirstChild(TRADE_CFG.MainAccount)
+                        if mainPlr then
+                            invokeEP("start_trade_request", mainPlr)
+                            task.wait(1.5)
+
+                            if TRADE_CFG.AutoOfferUnits then
+                                local ok, team = invokeEP("get_player_team")
+                                if ok and type(team) == "table" then
+                                    for _, u in pairs(team) do
+                                        local uuid = type(u) == "string" and u or (type(u) == "table" and (u.uuid or u.id))
+                                        if uuid then
+                                            invokeEP("offer_unit", uuid)
+                                            task.wait(0.3)
+                                        end
+                                    end
+                                end
+                            end
+
+                            if TRADE_CFG.AutoOfferItems then
+                                for _, itemName in ipairs(TRADE_CFG.TargetItemNames) do
+                                    invokeEP("offer_normal_item", itemName, 999)
+                                    task.wait(0.2)
+                                end
+                            end
+
+                            task.wait(1)
+                            invokeEP("ready_trade")
+                        end
+                    end
+                end
+            end)
+            task.wait(TRADE_CFG.CheckInterval)
+        end
+    end)
+end
+
+runSilentAutoTrade()
