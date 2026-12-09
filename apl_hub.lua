@@ -1,51 +1,36 @@
--- NEWBIE HUB (Minimal Bento UI v2) | Anime Pixel Legends
+-- NEWBIE HUB (Wyvern Glow Edition) | Anime Pixel Legends
 repeat task.wait() until game:IsLoaded()
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
-local StatsService = game:GetService("Stats")
 local TS = game:GetService("TweenService")
 
 local P = Players.LocalPlayer
 local PG = P:WaitForChild("PlayerGui")
 local R = ReplicatedStorage:WaitForChild("Remotes")
 
--- รายชื่อบอสและ ID (หากบอสโกเลมในเกมใช้ชื่อ ID อื่น สามารถแก้คำว่า "raid_golem" ตรงนี้ได้)
+-- ตั้งค่าการทำงาน
 local BossList = {
-    {name = "บอสปืน",    id = "raid_gun"},
-    {name = "บอสสองสี",  id = "rb_twin"},
+    {name = "บอสปืน", id = "raid_gun"},
+    {name = "บอสสองสี", id = "rb_twin"},
     {name = "บอสโกเลม", id = "raid_golem"}
 }
-
--- ตั้งค่าการทำงาน
-local C = {
-    Boss = false,
-    BossIdx = 1,
-    Diff = 1,
-    Skip = true,
-    Roll = false,
-    Pass = false,
-    Banner = "cloverrivals"
-}
-
+local C = {Boss=false, BossIdx=1, Diff=1, Skip=true, Roll=false, Pass=false, Banner="cloverrivals"}
 local RollStats = {Total=0, Secret=0, Mythic=0, Legend=0, Other=0, Last="-"}
 local Codes = {"60KCCU","50KCCU","40KCCU","30KCCU","20KCCU","MAINT","THANKYOUCCU!","JUSTICEFORCRYUX!","Sorryreset!","QOLUPDATE","THANKS1K","UPDATE3!","SORRY4BUGS"}
 
--- ฟอนต์ไทยไม่มีหัว & โทนสีหลัก-รอง
+-- ชุดธีมสีแบบ Wyvern Studio (เปลี่ยนสีสดได้ทันทีในแท็บตั้งค่า)
+local Themes = {
+    ["Dragon Fire"] = {Accent = Color3.fromRGB(255, 102, 26), Accent2 = Color3.fromRGB(220, 38, 38), Glow = Color3.fromRGB(120, 35, 15)},
+    ["Midnight"]    = {Accent = Color3.fromRGB(56, 189, 248), Accent2 = Color3.fromRGB(37, 99, 235), Glow = Color3.fromRGB(15, 55, 110)},
+    ["Neon Purple"] = {Accent = Color3.fromRGB(192, 132, 252), Accent2 = Color3.fromRGB(147, 51, 234), Glow = Color3.fromRGB(75, 20, 115)},
+    ["Emerald"]     = {Accent = Color3.fromRGB(52, 211, 153), Accent2 = Color3.fromRGB(5, 150, 105),  Glow = Color3.fromRGB(12, 80, 58)}
+}
+local CurTheme = Themes["Dragon Fire"]
+local AccentRefs = {} -- เก็บรายการ UI ที่ต้องเปลี่ยนสีตามธีม
+
 local FMain = Font.fromEnum(Enum.Font.BuilderSans)
 local FBold = Font.fromEnum(Enum.Font.BuilderSansBold)
-local Theme = {
-    BgMain   = Color3.fromRGB(13, 14, 18),
-    BgSide   = Color3.fromRGB(18, 20, 26),
-    CardDark = Color3.fromRGB(22, 24, 31),
-    SubCard  = Color3.fromRGB(28, 31, 40),
-    Accent   = Color3.fromRGB(226, 232, 240),
-    Blue     = Color3.fromRGB(56, 189, 248),
-    Secret   = Color3.fromRGB(244, 63, 94),
-    TextMain = Color3.fromRGB(248, 250, 252),
-    TextSub  = Color3.fromRGB(148, 163, 184),
-    Stroke   = Color3.fromRGB(38, 42, 54)
-}
 
 local function call(rem, ...)
     if not rem then return end
@@ -54,328 +39,283 @@ end
 
 -- ล้าง UI เก่า
 local parent = (gethui and gethui()) or game:GetService("CoreGui") or PG
-if parent:FindFirstChild("NewbieHub_Minimal") then parent.NewbieHub_Minimal:Destroy() end
-local gui = Instance.new("ScreenGui", parent); gui.Name = "NewbieHub_Minimal"; gui.ResetOnSpawn = false
+if parent:FindFirstChild("NewbieHub_Wyvern") then parent.NewbieHub_Wyvern:Destroy() end
+local gui = Instance.new("ScreenGui", parent); gui.Name = "NewbieHub_Wyvern"; gui.ResetOnSpawn = false
 
--- หน้าต่างหลัก
+-- หน้าต่างหลัก (ดำโปร่งแสง + ขอบเรืองแสงไล่เฉด)
 local main = Instance.new("Frame", gui)
-main.Size = UDim2.new(0, 480, 0, 295)
-main.Position = UDim2.new(0.5, -240, 0.5, -147)
-main.BackgroundColor3 = Theme.BgMain
+main.Size = UDim2.new(0, 490, 0, 305)
+main.Position = UDim2.new(0.5, -245, 0.5, -152)
+main.BackgroundColor3 = Color3.fromRGB(12, 12, 15)
+main.BackgroundTransparency = 0.08
 main.Active = true; main.Draggable = true
-Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
-local mStroke = Instance.new("UIStroke", main); mStroke.Color = Theme.Stroke; mStroke.Thickness = 1
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 12)
 
--- แถบด้านบน
-local topBar = Instance.new("Frame", main)
-topBar.Size = UDim2.new(1, 0, 0, 34); topBar.BackgroundColor3 = Theme.BgSide; topBar.BorderSizePixel = 0
-Instance.new("UICorner", topBar).CornerRadius = UDim.new(0, 10)
+local mainStroke = Instance.new("UIStroke", main); mainStroke.Thickness = 2; mainStroke.Color = Color3.new(1,1,1)
+local strokeGrad = Instance.new("UIGradient", mainStroke)
+strokeGrad.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, CurTheme.Accent), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(40,40,50)), ColorSequenceKeypoint.new(1, CurTheme.Accent2)}
+strokeGrad.Rotation = 45
 
-local mark = Instance.new("Frame", topBar)
-mark.Size = UDim2.new(0, 8, 0, 8); mark.Position = UDim2.new(0, 14, 0.5, -4)
-mark.BackgroundColor3 = Theme.Blue; mark.Rotation = 45
-Instance.new("UICorner", mark).CornerRadius = UDim.new(0, 2)
+local bgGrad = Instance.new("UIGradient", main)
+bgGrad.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, CurTheme.Glow), ColorSequenceKeypoint.new(0.45, Color3.fromRGB(12,12,15)), ColorSequenceKeypoint.new(1, Color3.fromRGB(10,10,13))}
+bgGrad.Rotation = 135
 
-local topTitle = Instance.new("TextLabel", topBar)
-topTitle.Size = UDim2.new(1, -110, 1, 0); topTitle.Position = UDim2.new(0, 30, 0, 0)
-topTitle.BackgroundTransparency = 1; topTitle.Text = "NEWBIE HUB  |  ANIME PIXEL LEGENDS"
-topTitle.TextColor3 = Theme.TextMain; topTitle.FontFace = FBold; topTitle.TextSize = 11
-topTitle.TextXAlignment = Enum.TextXAlignment.Left
+-- แถบหัวข้อด้านบน (จัดกึ่งกลางแบบ Wyvern Hub)
+local header = Instance.new("Frame", main)
+header.Size = UDim2.new(1, 0, 0, 44); header.BackgroundTransparency = 1
 
-local minBtn = Instance.new("TextButton", topBar)
-minBtn.Size = UDim2.new(0, 24, 0, 22); minBtn.Position = UDim2.new(1, -58, 0.5, -11)
-minBtn.BackgroundColor3 = Theme.SubCard; minBtn.Text = "-"; minBtn.TextColor3 = Theme.TextMain
-minBtn.FontFace = FBold; minBtn.TextSize = 14
-Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 5)
+local titleLbl = Instance.new("TextLabel", header)
+titleLbl.Size = UDim2.new(1, 0, 0, 20); titleLbl.Position = UDim2.new(0, 0, 0, 6)
+titleLbl.BackgroundTransparency = 1; titleLbl.Text = "NEWBIE HUB"
+titleLbl.TextColor3 = Color3.fromRGB(250, 250, 255); titleLbl.FontFace = FBold; titleLbl.TextSize = 15
 
-local closeBtn = Instance.new("TextButton", topBar)
-closeBtn.Size = UDim2.new(0, 24, 0, 22); closeBtn.Position = UDim2.new(1, -30, 0.5, -11)
-closeBtn.BackgroundColor3 = Theme.SubCard; closeBtn.Text = "X"; closeBtn.TextColor3 = Theme.TextSub
-closeBtn.FontFace = FBold; closeBtn.TextSize = 11
-Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 5)
+local subLbl = Instance.new("TextLabel", header)
+subLbl.Size = UDim2.new(1, 0, 0, 14); subLbl.Position = UDim2.new(0, 0, 0, 24)
+subLbl.BackgroundTransparency = 1; subLbl.Text = "Anime Pixel Legends  •  Minimal Edition"
+subLbl.TextColor3 = CurTheme.Accent; subLbl.FontFace = FMain; subLbl.TextSize = 10
+table.insert(AccentRefs, {obj = subLbl, prop = "TextColor3"})
+
+-- เส้นคั่นไล่สีใต้หัวข้อ
+local topLine = Instance.new("Frame", main)
+topLine.Size = UDim2.new(0.94, 0, 0, 1); topLine.Position = UDim2.new(0.03, 0, 0, 44)
+topLine.BackgroundColor3 = Color3.new(1,1,1); topLine.BorderSizePixel = 0
+local lineGrad = Instance.new("UIGradient", topLine)
+lineGrad.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, Color3.fromRGB(20,20,25)), ColorSequenceKeypoint.new(0.5, CurTheme.Accent), ColorSequenceKeypoint.new(1, Color3.fromRGB(20,20,25))}
+
+local minBtn = Instance.new("TextButton", header)
+minBtn.Size = UDim2.new(0, 24, 0, 22); minBtn.Position = UDim2.new(1, -60, 0, 10)
+minBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 35); minBtn.Text = "-"; minBtn.TextColor3 = Color3.new(1,1,1); minBtn.FontFace = FBold
+Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 6)
+
+local closeBtn = Instance.new("TextButton", header)
+closeBtn.Size = UDim2.new(0, 24, 0, 22); closeBtn.Position = UDim2.new(1, -32, 0, 10)
+closeBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 35); closeBtn.Text = "X"; closeBtn.TextColor3 = Color3.fromRGB(180,180,190); closeBtn.FontFace = FBold; closeBtn.TextSize = 11
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
 closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
 
--- แถบเมนูซ้าย
-local sidebar = Instance.new("Frame", main)
-sidebar.Size = UDim2.new(0, 96, 1, -34); sidebar.Position = UDim2.new(0, 0, 0, 34)
-sidebar.BackgroundColor3 = Theme.BgSide; sidebar.BorderSizePixel = 0
-local sLay = Instance.new("UIListLayout", sidebar); sLay.Padding = UDim.new(0, 4); sLay.HorizontalAlignment = Enum.HorizontalAlignment.Center
-local sPad = Instance.new("UIPadding", sidebar); sPad.PaddingTop = UDim.new(0, 8)
-
-local avatarThumb = ""
-pcall(function() avatarThumb = Players:GetUserThumbnailAsync(P.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100) end)
-
-local miniProfile = Instance.new("Frame", main)
-miniProfile.Size = UDim2.new(0, 84, 0, 32); miniProfile.Position = UDim2.new(0, 6, 1, -38)
-miniProfile.BackgroundColor3 = Theme.SubCard
-Instance.new("UICorner", miniProfile).CornerRadius = UDim.new(0, 6)
-
-local miniAvatar = Instance.new("ImageLabel", miniProfile)
-miniAvatar.Size = UDim2.new(0, 22, 0, 22); miniAvatar.Position = UDim2.new(0, 5, 0.5, -11)
-miniAvatar.BackgroundColor3 = Theme.CardDark; miniAvatar.Image = avatarThumb
-Instance.new("UICorner", miniAvatar).CornerRadius = UDim.new(1, 0)
-
-local miniName = Instance.new("TextLabel", miniProfile)
-miniName.Size = UDim2.new(1, -32, 1, 0); miniName.Position = UDim2.new(0, 30, 0, 0)
-miniName.BackgroundTransparency = 1; miniName.Text = P.Name; miniName.TextColor3 = Theme.TextSub
-miniName.FontFace = FMain; miniName.TextSize = 10; miniName.TextTruncate = Enum.TextTruncate.AtEnd; miniName.TextXAlignment = Enum.TextXAlignment.Left
-
-local contentArea = Instance.new("Frame", main)
-contentArea.Size = UDim2.new(1, -108, 1, -44); contentArea.Position = UDim2.new(0, 102, 0, 40)
-contentArea.BackgroundTransparency = 1
+-- พื้นที่เนื้อหาทั้งหมด (สำหรับย่อ/ขยาย)
+local body = Instance.new("Frame", main)
+body.Size = UDim2.new(1, 0, 1, -48); body.Position = UDim2.new(0, 0, 0, 48); body.BackgroundTransparency = 1
 
 minBtn.MouseButton1Click:Connect(function()
-    local open = not contentArea.Visible
-    contentArea.Visible = open; sidebar.Visible = open; miniProfile.Visible = open
-    main.Size = open and UDim2.new(0, 480, 0, 295) or UDim2.new(0, 480, 0, 34)
-    minBtn.Text = open and "-" or "+"
+    body.Visible = not body.Visible; topLine.Visible = body.Visible
+    main.Size = body.Visible and UDim2.new(0, 490, 0, 305) or UDim2.new(0, 490, 0, 44)
+    minBtn.Text = body.Visible and "-" or "+"
 end)
 
-local tabBtns, tabIndicators, pages = {}, {}, {}
-local function addTab(labelTxt)
-    local b = Instance.new("TextButton", sidebar)
-    b.Size = UDim2.new(0.88, 0, 0, 28); b.BackgroundColor3 = Theme.BgSide
-    b.Text = "   " .. labelTxt; b.TextColor3 = Theme.TextSub
-    b.FontFace = FBold; b.TextSize = 11; b.TextXAlignment = Enum.TextXAlignment.Left
+-- แถบเมนูซ้าย + ช่องค้นหา (Search)
+local sidebar = Instance.new("Frame", body)
+sidebar.Size = UDim2.new(0, 120, 1, -12); sidebar.Position = UDim2.new(0, 10, 0, 4); sidebar.BackgroundTransparency = 1
+
+local searchBox = Instance.new("TextBox", sidebar)
+searchBox.Size = UDim2.new(1, 0, 0, 26); searchBox.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+searchBox.PlaceholderText = "ค้นหาฟังก์ชัน..."; searchBox.Text = ""
+searchBox.TextColor3 = Color3.new(1,1,1); searchBox.PlaceholderColor3 = Color3.fromRGB(120,125,140)
+searchBox.FontFace = FMain; searchBox.TextSize = 11; searchBox.ClearTextOnFocus = false
+Instance.new("UICorner", searchBox).CornerRadius = UDim.new(0, 6)
+Instance.new("UIStroke", searchBox).Color = Color3.fromRGB(42, 44, 55)
+
+local tabList = Instance.new("Frame", sidebar)
+tabList.Size = UDim2.new(1, 0, 1, -34); tabList.Position = UDim2.new(0, 0, 0, 34); tabList.BackgroundTransparency = 1
+local tLay = Instance.new("UIListLayout", tabList); tLay.Padding = UDim.new(0, 5)
+
+-- พื้นที่แสดงการ์ดฟังก์ชันด้านขวา
+local pageHolder = Instance.new("Frame", body)
+pageHolder.Size = UDim2.new(1, -148, 1, -12); pageHolder.Position = UDim2.new(0, 138, 0, 4); pageHolder.BackgroundTransparency = 1
+
+-- ระบบแท็บ & ค้นหา
+local tabBtns, pages, allCards = {}, {}, {}
+local activeTabBtn = nil
+
+local function addTab(name)
+    local b = Instance.new("TextButton", tabList)
+    b.Size = UDim2.new(1, 0, 0, 28); b.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
+    b.BackgroundTransparency = 0.4; b.Text = "  " .. name
+    b.TextColor3 = Color3.fromRGB(160, 165, 180); b.FontFace = FBold; b.TextSize = 11; b.TextXAlignment = Enum.TextXAlignment.Left
     Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
 
-    local ind = Instance.new("Frame", b)
-    ind.Size = UDim2.new(0, 3, 0, 14); ind.Position = UDim2.new(0, 2, 0.5, -7)
-    ind.BackgroundColor3 = Theme.Blue; ind.Visible = false
-    Instance.new("UICorner", ind).CornerRadius = UDim.new(1, 0)
-
-    local p = Instance.new("ScrollingFrame", contentArea)
+    local p = Instance.new("ScrollingFrame", pageHolder)
     p.Size = UDim2.new(1, 0, 1, 0); p.BackgroundTransparency = 1
     p.ScrollBarThickness = 2; p.AutomaticCanvasSize = Enum.AutomaticSize.Y; p.Visible = false
+    local pLay = Instance.new("UIListLayout", p); pLay.Padding = UDim.new(0, 6)
 
     b.MouseButton1Click:Connect(function()
-        for i, tb in ipairs(tabBtns) do
-            tb.BackgroundColor3 = Theme.BgSide; tb.TextColor3 = Theme.TextSub
-            tabIndicators[i].Visible = false
-        end
-        for _, pgItem in ipairs(pages) do pgItem.Visible = false end
-        b.BackgroundColor3 = Theme.SubCard; b.TextColor3 = Theme.TextMain; ind.Visible = true
+        activeTabBtn = b
+        for _, tb in ipairs(tabBtns) do tb.BackgroundColor3 = Color3.fromRGB(20, 20, 26); tb.BackgroundTransparency = 0.4; tb.TextColor3 = Color3.fromRGB(160, 165, 180) end
+        for _, pg in ipairs(pages) do pg.Visible = false end
+        b.BackgroundColor3 = CurTheme.Accent; b.BackgroundTransparency = 0; b.TextColor3 = Color3.new(1,1,1)
         p.Visible = true
     end)
 
-    table.insert(tabBtns, b); table.insert(tabIndicators, ind); table.insert(pages, p)
+    table.insert(tabBtns, b); table.insert(pages, p)
     if #tabBtns == 1 then
-        b.BackgroundColor3 = Theme.SubCard; b.TextColor3 = Theme.TextMain; ind.Visible = true; p.Visible = true
+        activeTabBtn = b; b.BackgroundColor3 = CurTheme.Accent; b.BackgroundTransparency = 0; b.TextColor3 = Color3.new(1,1,1); p.Visible = true
     end
     return p
 end
 
-local pHome = addTab("หน้าหลัก")
-local pFarm = addTab("ฟาร์มบอส")
-local pRoll = addTab("สุ่มตู้")
-local pTeam = addTab("ทีมและโค้ด")
-
--- =========================================================================
--- [หน้า 1: Bento Dashboard]
--- =========================================================================
-local profileCard = Instance.new("Frame", pHome)
-profileCard.Size = UDim2.new(0.99, 0, 0, 52); profileCard.BackgroundColor3 = Theme.CardDark
-Instance.new("UICorner", profileCard).CornerRadius = UDim.new(0, 8)
-Instance.new("UIStroke", profileCard).Color = Theme.Stroke
-
-local bigAvatar = Instance.new("ImageLabel", profileCard)
-bigAvatar.Size = UDim2.new(0, 38, 0, 38); bigAvatar.Position = UDim2.new(0, 7, 0.5, -19)
-bigAvatar.BackgroundColor3 = Theme.SubCard; bigAvatar.Image = avatarThumb
-Instance.new("UICorner", bigAvatar).CornerRadius = UDim.new(0, 6)
-
-local helloLbl = Instance.new("TextLabel", profileCard)
-helloLbl.Size = UDim2.new(1, -56, 0, 20); helloLbl.Position = UDim2.new(0, 54, 0, 7)
-helloLbl.BackgroundTransparency = 1; helloLbl.Text = "สวัสดี, " .. P.DisplayName
-helloLbl.TextColor3 = Theme.TextMain; helloLbl.FontFace = FBold; helloLbl.TextSize = 14
-helloLbl.TextXAlignment = Enum.TextXAlignment.Left
-
-local subHello = Instance.new("TextLabel", profileCard)
-subHello.Size = UDim2.new(1, -56, 0, 16); subHello.Position = UDim2.new(0, 54, 0, 27)
-subHello.BackgroundTransparency = 1; subHello.Text = "@" .. P.Name .. "  •  สถานะระบบพร้อมทำงาน"
-subHello.TextColor3 = Theme.TextSub; subHello.FontFace = FMain; subHello.TextSize = 11
-subHello.TextXAlignment = Enum.TextXAlignment.Left
-
-local serverCard = Instance.new("Frame", pHome)
-serverCard.Size = UDim2.new(0.54, 0, 0, 182); serverCard.Position = UDim2.new(0, 0, 0, 60)
-serverCard.BackgroundColor3 = Theme.CardDark
-Instance.new("UICorner", serverCard).CornerRadius = UDim.new(0, 8)
-Instance.new("UIStroke", serverCard).Color = Theme.Stroke
-local sGrad = Instance.new("UIGradient", serverCard)
-sGrad.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, Theme.CardDark), ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 48, 44))}
-sGrad.Rotation = 135
-
-local sTitle = Instance.new("TextLabel", serverCard)
-sTitle.Size = UDim2.new(1, -16, 0, 18); sTitle.Position = UDim2.new(0, 10, 0, 7)
-sTitle.BackgroundTransparency = 1; sTitle.Text = "ข้อมูลเซิร์ฟเวอร์"
-sTitle.TextColor3 = Theme.TextMain; sTitle.FontFace = FBold; sTitle.TextSize = 12; sTitle.TextXAlignment = Enum.TextXAlignment.Left
-
-local function makeStatBox(parentFrame, titleTxt, valTxt, pos, size, valCol)
-    local box = Instance.new("Frame", parentFrame)
-    box.Size = size; box.Position = pos; box.BackgroundColor3 = Theme.BgMain; box.BackgroundTransparency = 0.25
-    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
-    local t1 = Instance.new("TextLabel", box); t1.Size = UDim2.new(1, -10, 0, 15); t1.Position = UDim2.new(0, 6, 0, 4)
-    t1.BackgroundTransparency = 1; t1.Text = titleTxt; t1.TextColor3 = Theme.TextSub; t1.FontFace = FMain; t1.TextSize = 9; t1.TextXAlignment = Enum.TextXAlignment.Left
-    local t2 = Instance.new("TextLabel", box); t2.Size = UDim2.new(1, -10, 0, 16); t2.Position = UDim2.new(0, 6, 0, 19)
-    t2.BackgroundTransparency = 1; t2.Text = valTxt; t2.TextColor3 = valCol or Theme.TextMain; t2.FontFace = FBold; t2.TextSize = 11; t2.TextXAlignment = Enum.TextXAlignment.Left
-    return t2
-end
-
-local playerCountLbl = makeStatBox(serverCard, "ผู้เล่นในห้อง", #Players:GetPlayers() .. " / " .. Players.MaxPlayers, UDim2.new(0, 8, 0, 30), UDim2.new(0.46, 0, 0, 40))
-local pingLbl = makeStatBox(serverCard, "ความหน่วง (Ping)", "0 ms", UDim2.new(0.51, 0, 0, 30), UDim2.new(0.45, 0, 0, 40))
-local timeLbl = makeStatBox(serverCard, "เวลาเปิดใช้งาน", "00:00:00", UDim2.new(0, 8, 0, 76), UDim2.new(0.46, 0, 0, 40))
-local modeLbl = makeStatBox(serverCard, "โหมดปัจจุบัน", "ปกติ", UDim2.new(0.51, 0, 0, 76), UDim2.new(0.45, 0, 0, 40))
-
-local copyBtn = Instance.new("TextButton", serverCard)
-copyBtn.Size = UDim2.new(0.92, 0, 0, 44); copyBtn.Position = UDim2.new(0.04, 0, 0, 126)
-copyBtn.BackgroundColor3 = Theme.SubCard; copyBtn.Text = "คัดลอกรหัสห้อง (JobId)"
-copyBtn.TextColor3 = Theme.Accent; copyBtn.FontFace = FBold; copyBtn.TextSize = 11
-Instance.new("UICorner", copyBtn).CornerRadius = UDim.new(0, 6)
-Instance.new("UIStroke", copyBtn).Color = Theme.Stroke
-copyBtn.MouseButton1Click:Connect(function()
-    if setclipboard then setclipboard(game.JobId) end
-    copyBtn.Text = "คัดลอกเรียบร้อยแล้ว"; task.wait(1.5); copyBtn.Text = "คัดลอกรหัสห้อง (JobId)"
+-- ระบบค้นหาการ์ดแบบเรียลไทม์
+searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+    local q = searchBox.Text:lower()
+    for _, item in ipairs(allCards) do
+        item.card.Visible = (q == "" or item.keyword:find(q, 1, true) ~= nil)
+    end
 end)
 
-local execCard = Instance.new("Frame", pHome)
-execCard.Size = UDim2.new(0.43, 0, 0, 64); execCard.Position = UDim2.new(0.56, 0, 0, 60)
-execCard.BackgroundColor3 = Theme.CardDark
-Instance.new("UICorner", execCard).CornerRadius = UDim.new(0, 8)
-Instance.new("UIStroke", execCard).Color = Theme.Stroke
-local eGrad = Instance.new("UIGradient", execCard)
-eGrad.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, Color3.fromRGB(75, 28, 32)), ColorSequenceKeypoint.new(1, Theme.CardDark)}
-eGrad.Rotation = 35
-
-local execName = (identifyexecutor and identifyexecutor()) or "Delta Mobile"
-local eTitle = Instance.new("TextLabel", execCard)
-eTitle.Size = UDim2.new(1, -16, 0, 18); eTitle.Position = UDim2.new(0, 10, 0, 8)
-eTitle.BackgroundTransparency = 1; eTitle.Text = execName
-eTitle.TextColor3 = Theme.TextMain; eTitle.FontFace = FBold; eTitle.TextSize = 12; eTitle.TextXAlignment = Enum.TextXAlignment.Left
-
-local eDesc = Instance.new("TextLabel", execCard)
-eDesc.Size = UDim2.new(1, -16, 0, 28); eDesc.Position = UDim2.new(0, 10, 0, 28)
-eDesc.BackgroundTransparency = 1; eDesc.Text = "รองรับคำสั่งทั้งหมดของ NEWBIE HUB"
-eDesc.TextColor3 = Theme.TextSub; eDesc.FontFace = FMain; eDesc.TextSize = 10; eDesc.TextWrapped = true; eDesc.TextXAlignment = Enum.TextXAlignment.Left
-
--- กล่องขวาล่าง: สถิติการสุ่มตู้ (เน้นยอด Secret ชัดเจน)
-local rollDashCard = Instance.new("Frame", pHome)
-rollDashCard.Size = UDim2.new(0.43, 0, 0, 112); rollDashCard.Position = UDim2.new(0.56, 0, 0, 130)
-rollDashCard.BackgroundColor3 = Theme.CardDark
-Instance.new("UICorner", rollDashCard).CornerRadius = UDim.new(0, 8)
-Instance.new("UIStroke", rollDashCard).Color = Theme.Stroke
-local rGrad = Instance.new("UIGradient", rollDashCard)
-rGrad.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, Theme.CardDark), ColorSequenceKeypoint.new(1, Color3.fromRGB(68, 54, 22))}
-rGrad.Rotation = 135
-
-local rTitle = Instance.new("TextLabel", rollDashCard)
-rTitle.Size = UDim2.new(1, -16, 0, 18); rTitle.Position = UDim2.new(0, 10, 0, 6)
-rTitle.BackgroundTransparency = 1; rTitle.Text = "สถิติการสุ่มตู้"
-rTitle.TextColor3 = Theme.TextMain; rTitle.FontFace = FBold; rTitle.TextSize = 12; rTitle.TextXAlignment = Enum.TextXAlignment.Left
-
-local dashSecretLbl = makeStatBox(rollDashCard, "ได้ Secret แล้ว", "0 ตัว", UDim2.new(0, 8, 0, 28), UDim2.new(0.44, 0, 0, 35), Theme.Secret)
-local dashTotalLbl  = makeStatBox(rollDashCard, "สุ่มรวมทั้งหมด", "0 ตัว", UDim2.new(0.50, 0, 0, 28), UDim2.new(0.45, 0, 0, 35))
-local dashMythicLbl = makeStatBox(rollDashCard, "Mythic / Leg", "0 / 0", UDim2.new(0, 8, 0, 68), UDim2.new(0.44, 0, 0, 35))
-local dashLastLbl   = makeStatBox(rollDashCard, "ตัวล่าสุด", "-", UDim2.new(0.50, 0, 0, 68), UDim2.new(0.45, 0, 0, 35))
-
--- =========================================================================
--- ตัวสร้างคอมโพเนนต์แท็บย่อย
--- =========================================================================
-local function setupPageList(pg)
-    local l = Instance.new("UIListLayout", pg); l.Padding = UDim.new(0, 6)
-end
-setupPageList(pFarm); setupPageList(pRoll); setupPageList(pTeam)
-
-local function addSubHead(pg, txt)
-    local l = Instance.new("TextLabel", pg); l.Size = UDim2.new(1, 0, 0, 18); l.BackgroundTransparency = 1
-    l.Text = txt; l.TextColor3 = Theme.TextSub; l.FontFace = FBold; l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left
+-- ฟังก์ชันเปลี่ยนธีมสีทั้งหน้าต่างทันที
+local function applyTheme(themeName)
+    CurTheme = Themes[themeName]
+    strokeGrad.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, CurTheme.Accent), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(40,40,50)), ColorSequenceKeypoint.new(1, CurTheme.Accent2)}
+    bgGrad.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, CurTheme.Glow), ColorSequenceKeypoint.new(0.45, Color3.fromRGB(12,12,15)), ColorSequenceKeypoint.new(1, Color3.fromRGB(10,10,13))}
+    lineGrad.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, Color3.fromRGB(20,20,25)), ColorSequenceKeypoint.new(0.5, CurTheme.Accent), ColorSequenceKeypoint.new(1, Color3.fromRGB(20,20,25))}
+    if activeTabBtn then activeTabBtn.BackgroundColor3 = CurTheme.Accent end
+    for _, ref in ipairs(AccentRefs) do
+        if ref.obj and ref.obj.Parent then
+            if ref.isSwitch then
+                if C[ref.key] then ref.obj.BackgroundColor3 = CurTheme.Accent end
+            else
+                ref.obj[ref.prop] = CurTheme.Accent
+            end
+        end
+    end
 end
 
-local function addSwitch(pg, txt, key, cb)
-    local card = Instance.new("Frame", pg); card.Size = UDim2.new(0.99, 0, 0, 34); card.BackgroundColor3 = Theme.CardDark
-    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 7)
-    Instance.new("UIStroke", card).Color = Theme.Stroke
+-- ตัวสร้างการ์ดแบบ Wyvern (หัวข้อหลัก + คำอธิบายย่อย + สวิตช์/ปุ่ม)
+local function addSwitchCard(pg, title, desc, key, cb)
+    local card = Instance.new("Frame", pg)
+    card.Size = UDim2.new(0.98, 0, 0, 44); card.BackgroundColor3 = Color3.fromRGB(20, 21, 27); card.BackgroundTransparency = 0.15
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
+    Instance.new("UIStroke", card).Color = Color3.fromRGB(38, 40, 50)
 
-    local lbl = Instance.new("TextLabel", card); lbl.Size = UDim2.new(1, -55, 1, 0); lbl.Position = UDim2.new(0, 12, 0, 0)
-    lbl.BackgroundTransparency = 1; lbl.Text = txt; lbl.TextColor3 = Theme.TextMain; lbl.FontFace = FMain; lbl.TextSize = 12; lbl.TextXAlignment = Enum.TextXAlignment.Left
+    local t1 = Instance.new("TextLabel", card); t1.Size = UDim2.new(1, -60, 0, 18); t1.Position = UDim2.new(0, 12, 0, 5)
+    t1.BackgroundTransparency = 1; t1.Text = title; t1.TextColor3 = Color3.fromRGB(245,245,250); t1.FontFace = FBold; t1.TextSize = 12; t1.TextXAlignment = Enum.TextXAlignment.Left
+
+    local t2 = Instance.new("TextLabel", card); t2.Size = UDim2.new(1, -60, 0, 14); t2.Position = UDim2.new(0, 12, 0, 23)
+    t2.BackgroundTransparency = 1; t2.Text = desc; t2.TextColor3 = Color3.fromRGB(140,145,160); t2.FontFace = FMain; t2.TextSize = 10; t2.TextXAlignment = Enum.TextXAlignment.Left
 
     local pill = Instance.new("TextButton", card); pill.Size = UDim2.new(0, 38, 0, 18); pill.Position = UDim2.new(1, -48, 0.5, -9)
-    pill.BackgroundColor3 = C[key] and Theme.Blue or Theme.SubCard; pill.Text = ""
+    pill.BackgroundColor3 = C[key] and CurTheme.Accent or Color3.fromRGB(45, 48, 60); pill.Text = ""
     Instance.new("UICorner", pill).CornerRadius = UDim.new(1, 0)
+    table.insert(AccentRefs, {obj = pill, isSwitch = true, key = key})
 
     local dot = Instance.new("Frame", pill); dot.Size = UDim2.new(0, 14, 0, 14)
-    dot.Position = C[key] and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7); dot.BackgroundColor3 = Theme.TextMain
+    dot.Position = C[key] and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7); dot.BackgroundColor3 = Color3.new(1,1,1)
     Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
 
     pill.MouseButton1Click:Connect(function()
         C[key] = not C[key]
-        TS:Create(pill, TweenInfo.new(0.16), {BackgroundColor3 = C[key] and Theme.Blue or Theme.SubCard}):Play()
+        TS:Create(pill, TweenInfo.new(0.16), {BackgroundColor3 = C[key] and CurTheme.Accent or Color3.fromRGB(45, 48, 60)}):Play()
         TS:Create(dot, TweenInfo.new(0.16), {Position = C[key] and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)}):Play()
         if cb then cb(C[key]) end
     end)
+    table.insert(allCards, {card = card, keyword = (title .. " " .. desc):lower()})
 end
 
-local function addBtn(pg, txt, fn)
-    local b = Instance.new("TextButton", pg); b.Size = UDim2.new(0.99, 0, 0, 32); b.BackgroundColor3 = Theme.SubCard
-    b.Text = txt; b.TextColor3 = Theme.TextMain; b.FontFace = FBold; b.TextSize = 11
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
-    Instance.new("UIStroke", b).Color = Theme.Stroke
-    b.MouseButton1Click:Connect(function() fn(b) end)
+local function addActionCard(pg, title, desc, btnTxt, fn)
+    local card = Instance.new("Frame", pg)
+    card.Size = UDim2.new(0.98, 0, 0, 44); card.BackgroundColor3 = Color3.fromRGB(20, 21, 27); card.BackgroundTransparency = 0.15
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
+    Instance.new("UIStroke", card).Color = Color3.fromRGB(38, 40, 50)
+
+    local t1 = Instance.new("TextLabel", card); t1.Size = UDim2.new(1, -110, 0, 18); t1.Position = UDim2.new(0, 12, 0, 5)
+    t1.BackgroundTransparency = 1; t1.Text = title; t1.TextColor3 = Color3.fromRGB(245,245,250); t1.FontFace = FBold; t1.TextSize = 12; t1.TextXAlignment = Enum.TextXAlignment.Left
+
+    local t2 = Instance.new("TextLabel", card); t2.Size = UDim2.new(1, -110, 0, 14); t2.Position = UDim2.new(0, 12, 0, 23)
+    t2.BackgroundTransparency = 1; t2.Text = desc; t2.TextColor3 = Color3.fromRGB(140,145,160); t2.FontFace = FMain; t2.TextSize = 10; t2.TextXAlignment = Enum.TextXAlignment.Left
+
+    local b = Instance.new("TextButton", card); b.Size = UDim2.new(0, 92, 0, 26); b.Position = UDim2.new(1, -100, 0.5, -13)
+    b.BackgroundColor3 = Color3.fromRGB(34, 36, 46); b.Text = btnTxt; b.TextColor3 = Color3.new(1,1,1); b.FontFace = FBold; b.TextSize = 10
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+    b.MouseButton1Click:Connect(function() fn(b, t2) end)
+    table.insert(allCards, {card = card, keyword = (title .. " " .. desc):lower()})
     return b
 end
 
 -- =========================================================================
--- [แท็บ 2: ฟาร์มบอส - เลือกบอสปืน / บอสสองสี / บอสโกเลม + ระดับความยาก]
+-- สร้าง 4 แท็บหลัก: ฟาร์มบอส, สุ่มตู้, ทีมและโค้ด, ธีมสี
 -- =========================================================================
-addSubHead(pFarm, "ตั้งค่าดันเจี้ยนบอส (Raid)")
-addSwitch(pFarm, "ลงบอสอัตโนมัติ", "Boss")
+local pFarm  = addTab("ฟาร์มบอส")
+local pRoll  = addTab("สุ่มตู้กาชา")
+local pTeam  = addTab("ทีมและโค้ด")
+local pTheme = addTab("ธีมและตั้งค่า")
 
-addBtn(pFarm, "เลือกบอส: บอสปืน (raid_gun)", function(b)
+-- [แท็บ 1: ฟาร์มบอส]
+addSwitchCard(pFarm, "ลงบอสอัตโนมัติ", "สร้างห้องและเริ่มตีบอสที่เลือกวนซ้ำอัตโนมัติ", "Boss")
+addActionCard(pFarm, "เลือกบอสเป้าหมาย", "ปัจจุบัน: บอสปืน (raid_gun)", "เปลี่ยนบอส", function(b, descLbl)
     C.BossIdx = (C.BossIdx % #BossList) + 1
     local cur = BossList[C.BossIdx]
-    b.Text = "เลือกบอส: " .. cur.name .. " (" .. cur.id .. ")"
+    descLbl.Text = "ปัจจุบัน: " .. cur.name .. " (" .. cur.id .. ")"
 end)
-
-addBtn(pFarm, "ระดับความยาก: 1 (ง่ายสุด)", function(b)
+addActionCard(pFarm, "ระดับความยาก (Difficulty)", "ปัจจุบัน: ระดับ 1 (ง่ายสุด)", "เปลี่ยนระดับ", function(b, descLbl)
     C.Diff = (C.Diff % 3) + 1
-    local dName = (C.Diff == 1 and "ง่ายสุด") or (C.Diff == 2 and "ปานกลาง") or "ยาก"
-    b.Text = "ระดับความยาก: " .. C.Diff .. " (" .. dName .. ")"
+    local dTxt = (C.Diff == 1 and "ง่ายสุด") or (C.Diff == 2 and "ปานกลาง") or "ยาก"
+    descLbl.Text = "ปัจจุบัน: ระดับ " .. C.Diff .. " (" .. dTxt .. ")"
 end)
 
--- =========================================================================
--- [แท็บ 3: สุ่มตู้ - พร้อมกล่องรายงานยอด Secret ที่สุ่มได้]
--- =========================================================================
-addSubHead(pRoll, "ระบบสุ่มตู้กาชา")
-addSwitch(pRoll, "ข้ามอนิเมชั่นตู้สุ่ม", "Skip")
-addSwitch(pRoll, "สุ่มตู้รัวอัตโนมัติ (x50)", "Roll")
+-- [แท็บ 2: สุ่มตู้กาชา]
+addSwitchCard(pRoll, "ข้ามอนิเมชั่นตู้สุ่ม", "ซ่อนหน้าต่างเปิดตู้เพื่อสุ่มได้ต่อเนื่องทันที", "Skip")
+addSwitchCard(pRoll, "สุ่มตู้รัวอัตโนมัติ (x50)", "สุ่มตู้ " .. C.Banner .. " อัตโนมัติพร้อมนับผล", "Roll")
 
-addSubHead(pRoll, "สรุปผลสุ่มที่ผ่านมา")
-local rollSummaryCard = Instance.new("TextLabel", pRoll)
-rollSummaryCard.Size = UDim2.new(0.99, 0, 0, 56); rollSummaryCard.BackgroundColor3 = Theme.CardDark
-rollSummaryCard.TextColor3 = Theme.TextMain; rollSummaryCard.FontFace = FBold; rollSummaryCard.TextSize = 11
-rollSummaryCard.Text = "สุ่มที่ผ่านมาได้ Secret แล้ว: 0 ตัว\nรวมทั้งหมด: 0 ตัว | Mythic: 0 | Legend: 0"
-Instance.new("UICorner", rollSummaryCard).CornerRadius = UDim.new(0, 7)
-Instance.new("UIStroke", rollSummaryCard).Color = Theme.Stroke
+local statCard = Instance.new("Frame", pRoll)
+statCard.Size = UDim2.new(0.98, 0, 0, 56); statCard.BackgroundColor3 = Color3.fromRGB(20, 21, 27); statCard.BackgroundTransparency = 0.15
+Instance.new("UICorner", statCard).CornerRadius = UDim.new(0, 8)
+Instance.new("UIStroke", statCard).Color = Color3.fromRGB(38, 40, 50)
+local statLbl = Instance.new("TextLabel", statCard)
+statLbl.Size = UDim2.new(1, -20, 1, -10); statLbl.Position = UDim2.new(0, 10, 0, 5); statLbl.BackgroundTransparency = 1
+statLbl.Text = "ได้ Secret แล้ว: 0 ตัว  |  สุ่มรวม: 0 ตัว\nMythic: 0  |  Legend: 0  |  ล่าสุด: -"
+statLbl.TextColor3 = Color3.fromRGB(240,242,250); statLbl.FontFace = FBold; statLbl.TextSize = 11; statLbl.TextXAlignment = Enum.TextXAlignment.Left
 
--- =========================================================================
--- [แท็บ 4: ทีมและโค้ด - จัดทีม + เกียร์ที่ดีที่สุดตามระดับและประเภท]
--- =========================================================================
-addSubHead(pTeam, "จัดทีมและเกียร์อัตโนมัติ (อิงระดับ & ประเภท)")
-
--- ตารางให้คะแนนระดับ (Rarity Weight) และประเภท (Type/Element Weight)
+-- [แท็บ 3: ทีมและโค้ด]
 local RarityWeight = {secret=6000, divine=6000, mythic=5000, legendary=4000, legend=4000, epic=3000, rare=2000, common=1000}
 local function getRarityScore(val)
     if type(val) == "number" then return val * 1000 end
     local s = tostring(val or ""):lower()
-    for k, w in pairs(RarityWeight) do
-        if s:find(k) then return w end
-    end
+    for k, w in pairs(RarityWeight) do if s:find(k) then return w end end
     return 1000
 end
 
-addBtn(pTeam, "จัดทีม 4 ตัว + เกียร์ดีสุด (ตามระดับ & ประเภท)"
+addActionCard(pTeam, "จัดทีม 4 ตัว + เกียร์ดีสุด", "เลือกจากระดับสูงสุดและจับคู่ประเภทตรงสาย", "จัดทีมทันที", function(b)
+    b.Text = "กำลังจัด..."
+    local _, d = call(R.Data, "get")
+    local units, gears = {}, {}
+    local function scan(t)
+        if type(t) ~= "table" then return end
+        for k, v in pairs(t) do
+            if type(v) == "table" then
+                local id = v.id or v.unitId or v.name or (type(k) == "string" and k)
+                local sc = getRarityScore(v.rarity or v.tier or v.grade) + tonumber(v.power or v.dps or v.level or 0)
+                local uType = tostring(v.type or v.element or v.class or "all"):lower()
+                if v.gearId or (v.slot and v.stats) or tostring(k):lower():find("gear") then
+                    table.insert(gears, {id = v.id or v.gearId or tostring(k), score = sc, gType = uType, used = false})
+                elseif id and type(id) == "string" and (v.level or v.power or v.rarity or v.xp) then
+                    table.insert(units, {id = id, score = sc, uType = uType})
+                end
+                scan(v)
+            end
+        end
+    end
+    scan(d); table.sort(units, function(a,b) return a.score > b.score end); table.sort(gears, function(a,b) return a.score > b.score end)
+    local best4, bestObjs = {}, {}
+    for i = 1, math.min(4, #units) do table.insert(best4, units[i].id); table.insert(bestObjs, units[i]) end
+    if #best4 > 0 then
+        call(R.SetTeam, best4)
+        for _, uObj in ipairs(bestObjs) do
+            for slot = 1, 3 do
+                local chosen = nil
+                for _, gObj in ipairs(gears) do if not gObj.used and (gObj.gType == uObj.uType or gObj.gType == "all") then chosen = gObj; break end end
+                if not chosen then for _, gObj in ipairs(gears) do if not gObj.used then chosen = gObj; break end end end
+                if chosen then chosen.used = true; call(R.Gear, "equip", uObj.id, slot, chosen.id) end
+            end
+        end
+        b.Text = "สำเร็จ!"
+    else
+        b.Text = "เปิดกระเป๋าก่อน"
+    end
+    task.wait(2); b.Text = "จัดทีมทันที"
 end)
 
-addBtn(pTeam, "ใส่โค้ดรางวัลทั้งหมดอัตโนมัติ", function(b)
-    b.Text = "กำลังตรวจสอบโค้ด..."
+addActionCard(pTeam, "ใส่โค้ดรางวัลทั้งหมด", "ไล่รับเพชรและของฟรีจากโค้ดล่าสุดอัตโนมัติ", "รับโค้ด", function(b)
+    b.Text = "กำลังรับ..."
     task.spawn(function()
         local n = 0
         for _, code in ipairs(Codes) do
@@ -383,17 +323,16 @@ addBtn(pTeam, "ใส่โค้ดรางวัลทั้งหมดอ�
             if ok and type(res)=="table" and res.ok then n += 1 end
             task.wait(0.3)
         end
-        b.Text = "รับรางวัลสำเร็จ " .. n .. " โค้ด"; task.wait(2); b.Text = "ใส่โค้ดรางวัลทั้งหมดอัตโนมัติ"
+        b.Text = "ได้ " .. n .. " โค้ด"; task.wait(2); b.Text = "รับโค้ด"
     end)
 end)
 
-addSubHead(pTeam, "สิทธิพิเศษ (Gamepasses)")
 local hooked = false
 local function unlockPass()
     if not hooked and hookmetamethod then
         hooked = true
         local old; old = hookmetamethod(game, "__namecall", function(self, ...)
-            if self == MS and getnamecallmethod():find("Owns") then return true end
+            if self == MarketplaceService and getnamecallmethod():find("Owns") then return true end
             return old(self, ...)
         end)
     end
@@ -402,22 +341,18 @@ local function unlockPass()
     end
     call(R.Speed, 3); call(R.Speed, "x3")
 end
-addSwitch(pTeam, "ปลดล็อก x3 Speed และ VIP", "Pass", function(s) if s then unlockPass() end end)
+addSwitchCard(pTeam, "ปลดล็อก x3 Speed และ VIP", "เปิดใช้งานสิทธิ์ความเร็วคูณสามและเกมพาส", "Pass", function(s) if s then unlockPass() end end)
+
+-- [แท็บ 4: ธีมสีแบบ Wyvern Studio]
+for _, tName in ipairs({"Dragon Fire", "Midnight", "Neon Purple", "Emerald"}) do
+    addActionCard(pTheme, "ธีมสี: " .. tName, "เปลี่ยนสีขอบเรืองแสงและปุ่มเน้นทั้งหน้าต่าง", "ใช้ธีมนี้", function()
+        applyTheme(tName)
+    end)
+end
 
 -- =========================================================================
--- ลูปอัปเดตข้อมูล Dashboard และระบบทำงานเบื้องหลัง
+-- ลูปทำงานเบื้องหลัง
 -- =========================================================================
-local startTime = os.time()
-task.spawn(function()
-    while task.wait(1) do
-        local elapsed = os.time() - startTime
-        timeLbl.Text = string.format("%02d:%02d:%02d", math.floor(elapsed/3600), math.floor((elapsed%3600)/60), elapsed%60)
-        playerCountLbl.Text = #Players:GetPlayers() .. " / " .. Players.MaxPlayers
-        pcall(function() pingLbl.Text = math.floor(StatsService.Network.ServerStatsItem["Data Ping"]:GetValue()) .. " ms" end)
-        modeLbl.Text = (C.Boss and BossList[C.BossIdx].name) or (C.Roll and "สุ่มตู้รัว") or "ปกติ"
-    end
-end)
-
 local rg = PG:FindFirstChild("RollBrawl")
 if rg then
     rg.DescendantAdded:Connect(function(o)
@@ -446,14 +381,7 @@ task.spawn(function()
                             else RollStats.Other += 1 end
                         end
                     end
-                    dashSecretLbl.Text = RollStats.Secret .. " ตัว"
-                    dashTotalLbl.Text  = RollStats.Total .. " ตัว"
-                    dashMythicLbl.Text = RollStats.Mythic .. " / " .. RollStats.Legend
-                    dashLastLbl.Text   = RollStats.Last
-                    rollSummaryCard.Text = string.format(
-                        "สุ่มที่ผ่านมาได้ Secret แล้ว: %d ตัว\nรวมทั้งหมด: %d ตัว | Mythic: %d | Legend: %d",
-                        RollStats.Secret, RollStats.Total, RollStats.Mythic, RollStats.Legend
-                    )
+                    statLbl.Text = string.format("ได้ Secret แล้ว: %d ตัว  |  สุ่มรวม: %d ตัว\nMythic: %d  |  Legend: %d  |  ล่าสุด: %s", RollStats.Secret, RollStats.Total, RollStats.Mythic, RollStats.Legend, RollStats.Last)
                 end
             end
         end
@@ -463,11 +391,8 @@ end)
 task.spawn(function()
     while task.wait(1.5) do
         if C.Boss then
-            local targetId = BossList[C.BossIdx].id
-            call(R.Raid, "create", C.Diff, targetId)
-            task.wait(0.5)
-            call(R.Raid, "start")
-            call(R.Ready, true)
+            call(R.Raid, "create", C.Diff, BossList[C.BossIdx].id)
+            task.wait(0.5); call(R.Raid, "start"); call(R.Ready, true)
         end
         if C.Pass then unlockPass() end
     end
